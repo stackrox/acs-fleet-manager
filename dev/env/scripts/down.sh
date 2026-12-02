@@ -19,5 +19,3 @@ make -C "${GITROOT}" undeploy undeploy/fleetshard-sync
 
 log "Cleanup namespaces..."
 delete_tenant_namespaces
-
-$KUBECTL -n "${STACKROX_OPERATOR_NAMESPACE}" delete deploy -l app=rhacs-operator || true

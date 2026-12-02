@@ -54,6 +54,34 @@
   "enabledManagers": [
     // Restrict Konflux bot focus on Konflux things since we rely on GitHub's dependabot for everything else.
     "tekton",
+    "custom.regex",
+  ],
+  "customManagers": [
+    {
+      "customType": "regex",
+      "description": "Bump the ACS Operator version ",
+      "managerFilePatterns": [
+        "/^dev/env/defaults/00-defaults\\.env$/",
+      ],
+      "matchStrings": [
+        "export ACS_OPERATOR_CHART_REPO_DEFAULT=\"(?<registryUrl>[^\"]+)\"\\s+export ACS_OPERATOR_CHART_VERSION_DEFAULT=\"(?<currentValue>[^\"]+)\"",
+      ],
+      "datasourceTemplate": "helm",
+      "depNameTemplate": "rhacs-operator",
+    },
+    {
+      "customType": "regex",
+      "description": "Bump the External Secrets Operator version",
+      "managerFilePatterns": [
+        "/^dev/env/defaults/00-defaults\\.env$/",
+      ],
+      "matchStrings": [
+        "export EXTERNAL_SECRETS_VERSION_DEFAULT=\"(?<currentValue>[^\"]+)\"",
+      ],
+      "datasourceTemplate": "helm",
+      "depNameTemplate": "external-secrets",
+      "registryUrlTemplate": "https://charts.external-secrets.io",
+    },
   ],
   "packageRules": [
     {
