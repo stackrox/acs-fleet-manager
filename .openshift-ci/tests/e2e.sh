@@ -97,10 +97,6 @@ if [[ "$SPAWN_LOGGER" == "true" ]]; then
     mkdir -p "${ARTIFACT_DIR}/pod-logs"
     log "Spawning logger, log directory is ${ARTIFACT_DIR}/pod-logs"
     stern -n "$ACSCS_NAMESPACE" '.*' --color=never --template '[{{.ContainerName}}] {{.Message}}{{"\n"}}' >"${ARTIFACT_DIR}/pod-logs/namespace-${ACSCS_NAMESPACE}.txt" 2>&1 &
-    # Both namespaces default to the same one; a second stern would write to the same file.
-    if [[ "$STACKROX_OPERATOR_NAMESPACE" != "$ACSCS_NAMESPACE" ]]; then
-        stern -n "$STACKROX_OPERATOR_NAMESPACE" '.*' --color=never --template '[{{.ContainerName}}] {{.Message}}{{"\n"}}' >"${ARTIFACT_DIR}/pod-logs/namespace-${STACKROX_OPERATOR_NAMESPACE}.txt" 2>&1 &
-    fi
 fi
 
 FAIL=0
@@ -150,13 +146,6 @@ dump_acscs() {
     dump_pod_logs "$ACSCS_NAMESPACE" acscs/logs
 }
 
-dump_operator() {
-    dump operator/pods.yaml -n "$STACKROX_OPERATOR_NAMESPACE" get pods -o yaml
-    dump operator/describe-pods.txt -n "$STACKROX_OPERATOR_NAMESPACE" describe pods
-    dump operator/subscriptions.txt -n "$STACKROX_OPERATOR_NAMESPACE" describe subscriptions
-    dump operator/installplans.txt -n "$STACKROX_OPERATOR_NAMESPACE" describe installplans
-}
-
 dump_external_secrets() {
     local eso_ns="rhacs-external-secrets"
     dump external-secrets/clustersecretstores.yaml get clustersecretstores -o yaml
@@ -191,7 +180,6 @@ if [[ "$DUMP_LOGS" == "true" ]]; then
     # Concurrency is bounded by the number of sections plus tenant namespaces.
     log "Collecting artifacts in the background into ${ARTIFACT_DIR}"
     dump_acscs &
-    dump_operator &
     if [[ "$INSTALL_EXTERNAL_SECRETS" == "true" ]]; then # pragma: allowlist secret
         dump_external_secrets &
     fi
@@ -203,9 +191,6 @@ if [[ "$DUMP_LOGS" == "true" ]]; then
     log "** BEGIN CLUSTER SUMMARY **"
     log "--- ${ACSCS_NAMESPACE} pods ---"
     $KUBECTL -n "$ACSCS_NAMESPACE" get pods -o wide || true
-    log "--- ${STACKROX_OPERATOR_NAMESPACE} pods ---"
-    $KUBECTL -n "$STACKROX_OPERATOR_NAMESPACE" get pods -o wide || true
-    $KUBECTL -n "$STACKROX_OPERATOR_NAMESPACE" get subscriptions,installplans || true
     for ns in $TENANT_NAMESPACES; do
         log "--- tenant ${ns} pods ---"
         $KUBECTL -n "$ns" get pods -o wide || true
