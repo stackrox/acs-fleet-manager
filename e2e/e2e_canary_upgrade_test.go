@@ -30,6 +30,7 @@ const (
 	namespace              = "rhacs"
 	gitopsConfigmapName    = "gitops-config"
 	gitopsConfigmapDataKey = "config.yaml"
+	canaryRelease          = "rhacs-operator-canary"
 )
 
 var _ = Describe("Fleetshard-sync Targeted Upgrade", Ordered, func() {
@@ -55,12 +56,9 @@ var _ = Describe("Fleetshard-sync Targeted Upgrade", Ordered, func() {
 		ctx := ctx
 		var createdCentral *public.CentralRequest
 		var centralNamespace string
-		var cleanupCanaryOperator func()
 
 		AfterAll(func() {
-			if cleanupCanaryOperator != nil {
-				cleanupCanaryOperator()
-			}
+			cleanupCanaryOperator(ctx)
 		})
 
 		It("creates central", func() {
@@ -94,22 +92,7 @@ var _ = Describe("Fleetshard-sync Targeted Upgrade", Ordered, func() {
 				chartVersion = string(output)
 			}
 			Expect(chartVersion).NotTo(BeEmpty())
-			runHelm := func(args ...string) error {
-				commandCtx, cancel := context.WithTimeout(ctx, waitTimeout+time.Minute)
-				defer cancel()
-				output, err := exec.CommandContext(commandCtx, "helm", args...).CombinedOutput()
-				if err != nil {
-					return fmt.Errorf("helm %v: %w\n%s", args, err, output)
-				}
-				return nil
-			}
-			const canaryRelease = "rhacs-operator-canary"
-			cleanupCanaryOperator = func() {
-				Expect(runHelm("uninstall", canaryRelease, "--namespace", namespace,
-					"--ignore-not-found", "--wait", "--timeout", waitTimeout.String(),
-				)).To(Succeed())
-			}
-			Expect(runHelm("install", canaryRelease, "rhacs-operator",
+			Expect(runHelm(ctx, "install", canaryRelease, "rhacs-operator",
 				"--repo", getEnvDefault("ACS_OPERATOR_CHART_REPO", "https://mirror.openshift.com/pub/rhacs/charts/"),
 				"--version", chartVersion,
 				"--namespace", namespace,
@@ -164,6 +147,36 @@ var _ = Describe("Fleetshard-sync Targeted Upgrade", Ordered, func() {
 		})
 	})
 })
+
+func runHelm(ctx context.Context, args ...string) error {
+	commandCtx, cancel := context.WithTimeout(ctx, waitTimeout+time.Minute)
+	defer cancel()
+	output, err := exec.CommandContext(commandCtx, "helm", args...).CombinedOutput()
+	if err != nil {
+		return fmt.Errorf("helm %v: %w\n%s", args, err, output)
+	}
+	return nil
+}
+
+func cleanupCanaryOperator(ctx context.Context) {
+	// Keep canary running until no Central in the cluster requires it.
+	Eventually(func() error {
+		var centrals v1alpha1.CentralList
+		if err := k8sClient.List(ctx, &centrals, ctrlClient.MatchingLabels{
+			"rhacs.redhat.com/version-selector": "canary",
+		}); err != nil {
+			return err
+		}
+		if len(centrals.Items) != 0 {
+			return fmt.Errorf("%d Central(s) still require the canary operator", len(centrals.Items))
+		}
+		return nil
+	}).WithTimeout(waitTimeout).WithPolling(defaultPolling).
+		Should(Succeed(), "leaving canary installed until no Centrals have the canary label")
+	Expect(runHelm(ctx, "uninstall", canaryRelease, "--namespace", namespace,
+		"--ignore-not-found", "--wait", "--timeout", waitTimeout.String(),
+	)).To(Succeed())
+}
 
 func assertCentralLabelSelectorPresent(ctx context.Context, centralNamespace, version string) func() error {
 	return func() error {
