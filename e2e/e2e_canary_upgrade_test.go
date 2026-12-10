@@ -58,6 +58,7 @@ var _ = Describe("Fleetshard-sync Targeted Upgrade", Ordered, func() {
 		var centralNamespace string
 
 		AfterAll(func() {
+			testutil.SkipIf(!runCanaryUpgradeTests, "Skipping canary upgrade test")
 			cleanupCanaryOperator(ctx)
 		})
 
