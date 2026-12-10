@@ -15,9 +15,6 @@ sleep 1
 
 delete_tenant_namespaces
 
-log "Clean ACS operator deployment"
-$KUBECTL -n "${STACKROX_OPERATOR_NAMESPACE}" delete deploy -l app=rhacs-operator || true
-
 log "Apply default gitops..."
 make -C "${GITROOT}" deploy/gitops
 

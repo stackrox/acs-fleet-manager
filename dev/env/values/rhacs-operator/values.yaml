@@ -1,0 +1,8 @@
+crd:
+  enabled: true
+manager:
+  envOverrides:
+    CENTRAL_LABEL_SELECTOR: "rhacs.redhat.com/version-selector=dev"
+    SECURED_CLUSTER_LABEL_SELECTOR: "rhacs.redhat.com/version-selector=dev"
+    SECURED_CLUSTER_RECONCILER_ENABLED: "true"
+  args: [] # default value adds leader election.

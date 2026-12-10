@@ -101,10 +101,6 @@ var _ = Describe("Central", Ordered, func() {
 		var namespaceName string
 
 		BeforeAll(func() {
-			Expect(restoreDefaultGitopsConfig()).To(Succeed())
-		})
-
-		BeforeAll(func() {
 			resp, _, err := client.PublicAPI().CreateCentral(ctx, true, public.CentralRequestPayload{
 				CloudProvider: dpCloudProvider,
 				MultiAz:       true,
@@ -113,6 +109,7 @@ var _ = Describe("Central", Ordered, func() {
 			})
 			Expect(err).To(BeNil())
 			centralRequestID = resp.Id
+			DeferCleanup(removeCentralGitopsOverride, ctx, centralRequestID)
 			notes = []string{
 				fmt.Sprintf("Central ID: %s", resp.Id),
 			}
@@ -230,12 +227,12 @@ var _ = Describe("Central", Ordered, func() {
 		})
 
 		It("should set ForceReconcile through gitops", func() {
-			cfg := defaultGitopsConfig()
-			cfg.TenantResources.Overrides = append(cfg.TenantResources.Overrides, gitops.TenantResourceOverride{
-				InstanceIDs: []string{centralRequestID},
-				Values:      `forceReconcile: true`,
-			})
-			Expect(putGitopsConfig(ctx, cfg)).To(Succeed())
+			Expect(updateGitopsConfig(ctx, func(config gitops.Config) gitops.Config {
+				config.TenantResources.Overrides = append(config.TenantResources.Overrides,
+					overrideCentralWithPatch(centralRequestID, `forceReconcile: true`),
+				)
+				return config
+			})).To(Succeed())
 		})
 
 		It("should restore secrets and deployment on namespace delete", func() {
@@ -357,9 +354,6 @@ var _ = Describe("Central", Ordered, func() {
 				Should(BeEmpty(), "Started at %s", time.Now())
 		})
 
-		AfterAll(func() {
-			Expect(restoreDefaultGitopsConfig()).To(Succeed())
-		})
 	})
 
 	Describe("should be created and deployed to k8s with admin API", Ordered, func() {
