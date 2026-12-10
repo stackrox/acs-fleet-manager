@@ -12,7 +12,7 @@ ARG TARGETARCH
 
 RUN make probe GOOS=linux GOARCH=${TARGETARCH}
 
-FROM registry.access.redhat.com/ubi9/ubi-minimal:9.9@sha256:8f9823218c47955ba8bb32eb9840a3c0ee5c95a026f301cc96d041afa9fec411 as standard
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.9@sha256:d529488be6796da23a6957df54c1ba7319372de0b1e35f941626998ccdbcfa2b as standard
 
 RUN useradd -u 1001 unprivilegeduser
 # Switch to non-root user
