@@ -32,10 +32,15 @@ jobs:
       contents: read
     environment: development
     steps:
+      - name: Checkout this repository
+        uses: actions/checkout@v7
+        with:
+          path: acs-fleet-manager
+          fetch-depth: 0
       - name: Set up Go
         uses: actions/setup-go@v7
         with:
-          go-version: "1.26"
+          go-version-file: go.mod
       - name: Cache go module
         uses: actions/cache@v6
         with:
@@ -51,11 +56,6 @@ jobs:
           password: ${{ secrets.QUAY_RHACS_ENG_RO_PASSWORD }}
       - name: Install roxie
         uses: stackrox/actions/roxie/install-cli@5f4863a601c6de23bfafd42ce1912ad498a75c25 # ratchet:stackrox/actions@v1
-      - name: Checkout this repository
-        uses: actions/checkout@v7
-        with:
-          path: acs-fleet-manager
-          fetch-depth: 0
       - name: Create Kind cluster
         uses: helm/kind-action@v1
         with:
