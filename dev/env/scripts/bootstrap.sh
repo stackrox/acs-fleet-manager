@@ -38,15 +38,23 @@ fi
 
 if [[ "$INSTALL_ARGOCD" == "true" ]]; then
     log "Installing ArgoCD"
-    chamber exec gitops -- apply "${MANIFESTS_DIR}/argocd"
+    kubectl create namespace argocd --dry-run=client -o yaml | kubectl apply -f -
     kubectl apply -n argocd -f https://raw.githubusercontent.com/argoproj/argo-cd/stable/manifests/install.yaml
 elif [[ "$INSTALL_OPENSHIFT_GITOPS" == "true" ]]; then
     log "Installing Openshift GitOps"
-    chamber exec gitops -- apply "${MANIFESTS_DIR}/openshift-gitops"
+    apply "${MANIFESTS_DIR}/openshift-gitops"
 else
     log "One of ArgoCD or OpenShift GitOps must be installed"
     exit 1
 fi
+
+if [[ "$CLUSTER_TYPE" == "crc" ]]; then
+    log "Adding kubeadmin to the cluster-admins group for ArgoCD access"
+    oc get group cluster-admins >/dev/null 2>&1 || oc adm groups new cluster-admins
+    oc adm groups add-users cluster-admins kubeadmin
+    oc adm policy add-cluster-role-to-group cluster-admin cluster-admins
+fi
+
 
 if [[ "$INSTALL_EXTERNAL_SECRETS" == "true" ]]; then # pragma: allowlist secret
     log "Installing External Secrets Operator"
@@ -85,9 +93,18 @@ else
 fi
 
 if [[ "$CLUSTER_TYPE"  == "kind" ]]; then
-    log "Ensuring operator images exist from dev GitOps config"
+    log "Ensuring operator images exist from the dev Helm chart"
     ensure_operator_image_exists.sh
 fi
+
+log "Installing rhacs-operator Helm chart"
+helm upgrade --install rhacs-operator-dev rhacs-operator \
+    --repo "$ACS_OPERATOR_CHART_REPO" \
+    --version "$ACS_OPERATOR_CHART_VERSION" \
+    --namespace "$ACSCS_NAMESPACE" \
+    --values "$GITROOT/dev/env/values/rhacs-operator/values.yaml" \
+    --wait \
+    --timeout 5m
 
 log
 log "** Bootstrapping complete **"
