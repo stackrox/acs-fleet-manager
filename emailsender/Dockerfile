@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/go-toolset:1.27.4@sha256:831fdebca4c476fd1346372cb956d3080f9b6f438100c49f88088791dd3f5b92 AS build
+FROM registry.access.redhat.com/ubi9/go-toolset:1.27.5@sha256:73d40ef321e7988682000288b40c1b1406cd743267ab1653148117ab1a30f1cb AS build
 USER root
 ENV GOFLAGS="-mod=mod"
 
