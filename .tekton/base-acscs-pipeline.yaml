@@ -308,7 +308,7 @@ spec:
       - name: name
         value: rpms-signature-scan
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-rpms-signature-scan:0.2.2@sha256:3979bf9b11b672a89b21b542ad50401596d36a544c466ca8fb261cc88b298cc7
+        value: quay.io/konflux-ci/tekton-catalog/task-rpms-signature-scan:0.2.2@sha256:d6e62cf618b54765f830eda707ce245b8d4c93e5753a949ce2af6b1cd9b74044
       - name: kind
         value: task
       resolver: bundles
@@ -588,7 +588,7 @@ spec:
       - name: name
         value: sast-crypto-scan
       - name: bundle
-        value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan:0.4.0@sha256:1a2254275d6d0d1f0e92b3c091577b9716b4093defa404be3098a0955c08e967
+        value: quay.io/konflux-ci/tekton-catalog/task-sast-crypto-scan:0.4.1@sha256:4fad1d0521c6237b810921b34a178e3a14f41e04b5972d23bc6fea15b685174f
     params:
     - name: image-digest
       value: $(tasks.build-image-index.results.IMAGE_DIGEST)
